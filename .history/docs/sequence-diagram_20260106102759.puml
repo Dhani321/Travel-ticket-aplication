@@ -1,0 +1,86 @@
+@startuml TravelBook Sequence Diagram
+title Sequence Diagram - Booking Process TravelBook
+
+actor User
+participant "Frontend\n(Next.js)" as Frontend
+participant "User Service\n:3001" as UserService
+participant "Route Service\n:3002" as RouteService
+participant "Booking Service\n:3003" as BookingService
+database "MySQL\nDatabase" as DB
+
+== Authentication ==
+User -> Frontend: Open website
+Frontend -> Frontend: Check auth token
+alt No token
+    Frontend -> User: Redirect to Login
+    User -> Frontend: Enter credentials
+    Frontend -> UserService: POST /api/users/login
+    UserService -> DB: Verify credentials
+    DB --> UserService: User data
+    UserService -> UserService: Generate JWT token
+    UserService --> Frontend: Return token + user data
+    Frontend -> Frontend: Store token in localStorage
+end
+
+== Search Routes ==
+User -> Frontend: Enter origin & destination
+Frontend -> RouteService: GET /api/routes?origin=XXX&destination=YYY
+RouteService -> DB: Query routes table
+DB --> RouteService: Routes data
+RouteService --> Frontend: Return routes list
+Frontend --> User: Display available routes
+
+== View Schedules ==
+User -> Frontend: Select route
+Frontend -> RouteService: GET /api/schedules?route_id=X
+RouteService -> DB: Query schedules table
+DB --> RouteService: Schedules data
+RouteService --> Frontend: Return schedules with availability
+Frontend --> User: Display schedules with seats info
+
+== Create Booking ==
+User -> Frontend: Select schedule & fill booking form
+Frontend -> Frontend: Validate form data
+Frontend -> BookingService: POST /api/bookings\n(with JWT token)
+BookingService -> BookingService: Verify JWT token
+BookingService -> DB: Check seat availability
+DB --> BookingService: Available seats count
+
+alt Seats available
+    BookingService -> DB: BEGIN TRANSACTION
+    BookingService -> DB: Insert booking record
+    BookingService -> DB: Update available_seats
+    BookingService -> DB: COMMIT TRANSACTION
+    BookingService -> BookingService: Generate booking code
+    DB --> BookingService: Booking created
+    BookingService --> Frontend: Return booking details
+    Frontend --> User: Show success + booking code
+else No seats available
+    BookingService --> Frontend: Error: No seats available
+    Frontend --> User: Show error message
+end
+
+== View My Bookings ==
+User -> Frontend: Click "My Bookings"
+Frontend -> BookingService: GET /api/bookings\n(with JWT token)
+BookingService -> BookingService: Verify JWT token
+BookingService -> DB: Query bookings by user_id
+DB --> BookingService: User bookings list
+BookingService --> Frontend: Return bookings data
+Frontend --> User: Display bookings history
+
+== Cancel Booking ==
+User -> Frontend: Click cancel booking
+Frontend -> Frontend: Show confirmation dialog
+User -> Frontend: Confirm cancellation
+Frontend -> BookingService: DELETE /api/bookings/:id\n(with JWT token)
+BookingService -> BookingService: Verify JWT token & ownership
+BookingService -> DB: BEGIN TRANSACTION
+BookingService -> DB: Update booking status to 'cancelled'
+BookingService -> DB: Restore available_seats
+BookingService -> DB: COMMIT TRANSACTION
+DB --> BookingService: Booking cancelled
+BookingService --> Frontend: Return success message
+Frontend --> User: Show cancellation success
+
+@enduml

@@ -1,0 +1,118 @@
+@startuml TravelBook Architecture
+
+title Arsitektur Sistem TravelBook - Booking Tiket Travel Online
+
+skinparam componentStyle rectangle
+skinparam backgroundColor white
+skinparam component {
+    BackgroundColor<<frontend>> LightBlue
+    BackgroundColor<<backend>> LightGreen
+    BackgroundColor<<database>> LightYellow
+    BorderColor Black
+}
+
+actor "User/Customer" as user
+actor "Admin" as admin
+
+package "Frontend Layer" {
+    component "Next.js 14 + TypeScript\nPort: 3000" as frontend <<frontend>> {
+        [Home/Search Page]
+        [Login/Register Page]
+        [Booking Page]
+        [My Bookings Page]
+        [Profile Page]
+        [Navbar Component]
+        [AuthContext]
+        [API Client Axios]
+    }
+}
+
+package "Backend Microservices Layer" {
+    component "User Service\nPort: 3001" as userService <<backend>> {
+        [POST /register]
+        [POST /login]
+        [GET /profile]
+        [PUT /profile]
+        [JWT Auth]
+    }
+    
+    component "Route Service\nPort: 3002" as routeService <<backend>> {
+        [GET /routes]
+        [POST /routes]
+        [PUT /routes/:id]
+        [DELETE /routes/:id]
+        [GET /schedules]
+        [POST /schedules]
+    }
+    
+    component "Booking Service\nPort: 3003" as bookingService <<backend>> {
+        [GET /bookings]
+        [POST /bookings]
+        [PUT /bookings/:id]
+        [DELETE /bookings/:id]
+    }
+}
+
+package "Database Layer" {
+    database "MySQL/MariaDB\ntravelbook_db" as db <<database>> {
+        component "users table" as users_table
+        component "routes table" as routes_table
+        component "schedules table" as schedules_table
+        component "bookings table" as bookings_table
+    }
+}
+
+user -down-> frontend : Browse & Book\nhttp://localhost:3000
+admin -down-> frontend : Manage System\nhttp://localhost:3000
+
+frontend -down-> userService : REST API\nAuthentication
+frontend -down-> routeService : REST API\nRoutes & Schedules
+frontend -down-> bookingService : REST API\nBooking
+
+userService -down-> users_table : Query
+routeService -down-> routes_table : Query
+routeService -down-> schedules_table : Query
+bookingService -down-> bookings_table : Query
+
+note right of frontend
+  <b>Technology Stack:</b>
+  - Next.js 14
+  - TypeScript
+  - Tailwind CSS (Custom)
+  - Axios
+  - React Context API
+end note
+
+note right of userService
+  <b>Features:</b>
+  - User Registration
+  - User Login (JWT)
+  - Profile Management
+  - Role-based Access
+end note
+
+note right of routeService
+  <b>Features:</b>
+  - Route CRUD
+  - Schedule Management
+  - Route Search
+  - Admin Only
+end note
+
+note right of bookingService
+  <b>Features:</b>
+  - Create Booking
+  - View Bookings
+  - Update Status
+  - Cancel Booking
+end note
+
+note bottom of db
+  <b>Database:</b>
+  - MySQL/MariaDB
+  - 4 Main Tables
+  - Foreign Keys
+  - Indexes
+end note
+
+@enduml

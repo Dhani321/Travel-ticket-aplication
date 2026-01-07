@@ -1,0 +1,164 @@
+@startuml TravelBook Database Schema
+!define Table(name,desc) class name as "desc" << (T,#FFAAAA) >>
+!define primary_key(x) <b><color:red>PK: x</color></b>
+!define foreign_key(x) <color:blue>FK: x</color>
+!define unique(x) <color:green>UQ: x</color>
+
+title Database Schema - TravelBook System
+
+' Styling
+skinparam class {
+    BackgroundColor LightYellow
+    BorderColor Black
+    ArrowColor DarkBlue
+}
+
+' Users Table
+class users {
+    primary_key(id): INT AUTO_INCREMENT
+    unique(email): VARCHAR(255)
+    --
+    name: VARCHAR(255) NOT NULL
+    password: VARCHAR(255) NOT NULL
+    phone: VARCHAR(20) NOT NULL
+    role: ENUM('user', 'admin')
+    created_at: TIMESTAMP
+    updated_at: TIMESTAMP
+    ==
+    Indexes:
+    - PRIMARY KEY (id)
+    - UNIQUE (email)
+}
+
+' Routes Table
+class routes {
+    primary_key(id): INT AUTO_INCREMENT
+    --
+    origin: VARCHAR(255) NOT NULL
+    destination: VARCHAR(255) NOT NULL
+    price: DECIMAL(10,2) NOT NULL
+    duration: VARCHAR(50) NOT NULL
+    description: TEXT
+    created_at: TIMESTAMP
+    updated_at: TIMESTAMP
+    ==
+    Indexes:
+    - PRIMARY KEY (id)
+    - INDEX idx_origin_destination
+}
+
+' Schedules Table
+class schedules {
+    primary_key(id): INT AUTO_INCREMENT
+    foreign_key(route_id): INT NOT NULL
+    --
+    departure_time: DATETIME NOT NULL
+    total_seats: INT NOT NULL
+    available_seats: INT NOT NULL
+    created_at: TIMESTAMP
+    updated_at: TIMESTAMP
+    ==
+    Indexes:
+    - PRIMARY KEY (id)
+    - FOREIGN KEY (route_id)
+    - INDEX idx_route_date
+}
+
+' Bookings Table
+class bookings {
+    primary_key(id): INT AUTO_INCREMENT
+    foreign_key(user_id): INT NOT NULL
+    foreign_key(schedule_id): INT NOT NULL
+    unique(booking_code): VARCHAR(50)
+    --
+    passenger_name: VARCHAR(255) NOT NULL
+    passenger_phone: VARCHAR(20) NOT NULL
+    seats: INT NOT NULL
+    total_price: DECIMAL(10,2) NOT NULL
+    status: ENUM('pending','confirmed','cancelled')
+    created_at: TIMESTAMP
+    updated_at: TIMESTAMP
+    ==
+    Indexes:
+    - PRIMARY KEY (id)
+    - FOREIGN KEY (user_id)
+    - FOREIGN KEY (schedule_id)
+    - UNIQUE (booking_code)
+    - INDEX idx_user_id
+    - INDEX idx_schedule_id
+}
+
+' Relationships
+users "1" -- "0..*" bookings : "creates"
+routes "1" -- "0..*" schedules : "has"
+schedules "1" -- "0..*" bookings : "reserved in"
+
+note right of users
+    **Users Table**
+    Stores user authentication
+    and profile information
+    
+    **Roles:**
+    - user: Regular customer
+    - admin: System administrator
+    
+    **Default Admin:**
+    - Email: admin@travelbook.com
+    - Password: admin123
+end note
+
+note right of routes
+    **Routes Table**
+    Stores travel route information
+    
+    **Example Routes:**
+    - Jakarta → Bandung
+    - Jakarta → Surabaya
+    - Bandung → Yogyakarta
+    - Surabaya → Malang
+    - Jakarta → Semarang
+end note
+
+note bottom of schedules
+    **Schedules Table**
+    Stores departure schedules
+    for each route
+    
+    **Features:**
+    - Multiple schedules per route
+    - Seat availability tracking
+    - Automatic seat management
+end note
+
+note bottom of bookings
+    **Bookings Table**
+    Stores customer booking information
+    
+    **Status:**
+    - pending: Waiting payment
+    - confirmed: Payment success
+    - cancelled: Booking cancelled
+    
+    **Booking Code:**
+    - Unique identifier
+    - Auto-generated (e.g., TBK-20251217-001)
+end note
+
+legend right
+    |= Symbol |= Meaning |
+    | <color:red><b>PK</b></color> | Primary Key |
+    | <color:blue>FK</color> | Foreign Key |
+    | <color:green>UQ</color> | Unique Constraint |
+    
+    **Relationships:**
+    - One user can have many bookings
+    - One route can have many schedules
+    - One schedule can have many bookings
+    
+    **On Delete Cascade:**
+    - Delete route → Delete schedules
+    - Delete schedule → Delete bookings
+    - Delete user → Delete bookings
+endlegend
+
+@enduml

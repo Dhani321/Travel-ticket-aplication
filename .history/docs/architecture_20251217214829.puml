@@ -1,0 +1,144 @@
+@startuml TravelBook Architecture
+!define RECTANGLE class
+
+title Arsitektur Sistem TravelBook - Booking Tiket Travel Online
+
+' Styling
+skinparam rectangle {
+    BackgroundColor<<frontend>> LightBlue
+    BackgroundColor<<backend>> LightGreen
+    BackgroundColor<<database>> LightYellow
+    BorderColor Black
+    FontSize 12
+}
+
+skinparam arrow {
+    Color DarkBlue
+    FontSize 10
+}
+
+' Frontend Layer
+package "Frontend Layer" <<frontend>> {
+    rectangle "Next.js 14 + TypeScript\nPort: 3000" as frontend {
+        rectangle "Pages" as pages {
+            [Home/Search]
+            [Login/Register]
+            [Booking]
+            [My Bookings]
+            [Profile]
+        }
+        rectangle "Components" as components {
+            [Navbar]
+            [RouteCard]
+            [BookingForm]
+        }
+        rectangle "State Management" as state {
+            [AuthContext]
+            [API Client (Axios)]
+        }
+    }
+}
+
+' Backend Layer
+package "Backend Microservices Layer" <<backend>> {
+    rectangle "User Service\nPort: 3001" as userService {
+        [POST /register]
+        [POST /login]
+        [GET /profile]
+        [PUT /profile]
+        ---
+        [JWT Auth Middleware]
+    }
+    
+    rectangle "Route Service\nPort: 3002" as routeService {
+        [GET /routes]
+        [POST /routes (Admin)]
+        [PUT /routes/:id (Admin)]
+        [DELETE /routes/:id (Admin)]
+        ---
+        [GET /schedules]
+        [POST /schedules (Admin)]
+        ---
+        [JWT Auth Middleware]
+    }
+    
+    rectangle "Booking Service\nPort: 3003" as bookingService {
+        [GET /bookings]
+        [POST /bookings]
+        [PUT /bookings/:id]
+        [DELETE /bookings/:id]
+        ---
+        [JWT Auth Middleware]
+    }
+}
+
+' Database Layer
+package "Database Layer" <<database>> {
+    database "MySQL/MariaDB\ntravelbook_db" as db {
+        rectangle "Tables" as tables {
+            [users]
+            [routes]
+            [schedules]
+            [bookings]
+        }
+    }
+}
+
+' External
+actor "User/Customer" as user
+actor "Admin" as admin
+
+' Connections
+user --> frontend : "Browse & Book\nhttp://localhost:3000"
+admin --> frontend : "Manage System\nhttp://localhost:3000"
+
+frontend --> userService : "REST API\nAuthentication"
+frontend --> routeService : "REST API\nRoutes & Schedules"
+frontend --> bookingService : "REST API\nBooking Management"
+
+userService --> db : "Query\nusers table"
+routeService --> db : "Query\nroutes, schedules table"
+bookingService --> db : "Query\nbookings table"
+
+note right of frontend
+    **Technology Stack:**
+    - Next.js 14
+    - TypeScript
+    - Tailwind CSS
+    - Axios
+    - React Context API
+end note
+
+note right of userService
+    **Features:**
+    - User Registration
+    - User Login (JWT)
+    - Profile Management
+    - Role-based Access
+end note
+
+note right of routeService
+    **Features:**
+    - Route CRUD
+    - Schedule Management
+    - Route Search
+    - Admin Only Actions
+end note
+
+note right of bookingService
+    **Features:**
+    - Create Booking
+    - View Bookings
+    - Update Status
+    - Cancel Booking
+end note
+
+note bottom of db
+    **Database:**
+    - MySQL/MariaDB
+    - 4 Main Tables
+    - Foreign Keys
+    - Indexes for Performance
+end note
+
+@enduml
